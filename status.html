@@ -7,7 +7,9 @@
 <style>
   body{font-family:Helvetica, Arial, sans-serif;margin:0;background:#fbf6f0;color:#111}
   .wrap{max-width:900px;margin:36px auto;padding:20px}
-  header{display:flex;align-items:center;gap:10px}
+    header{display:flex;align-items:center;gap:10px}
+    nav.top-links{margin-top:12px}
+    nav.top-links a{margin-right:14px;text-decoration:none;color:#555}
   h1{font-size:1.9rem;margin:12px 0}
   .card{background:#fff;padding:20px;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.06)}
   .content{display:flex;gap:20px;align-items:flex-start}
@@ -24,10 +26,15 @@
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div style="width:36px;height:36px;border-radius:50%;background:#7fb36b"></div>
-      <div style="font-weight:700">KantekGO!</div>
-    </header>
+      <header>
+        <div style="width:36px;height:36px;border-radius:50%;background:#7fb36b"></div>
+        <div style="font-weight:700">KantekGO!</div>
+      </header>
+      <nav class="top-links">
+        <a href="index.html">Beranda</a>
+        <a href="buyer_profile.html">Profil</a>
+        <a href="menu.html?gerai=1">Menu</a>
+      </nav>
 
     <h1 id="title">Pesanan kamu</h1>
     <p style="color:#666;margin-top:6px">Status pesanan kamu adalah sebagai berikut.</p>
@@ -68,9 +75,10 @@
     } else alert(title + "\\n" + body);
   }
 
-  const params = new URLSearchParams(location.search);
-  const orderId = params.get('order');
-  const geraiParam = params.get('gerai') || null;
+    const params = new URLSearchParams(location.search);
+    const orderId = params.get('order');
+    const geraiParam = params.get('gerai') || null;
+    const statusTrackBase = 'kantek_status_track_';
 
   const id = geraiParam || '1';
   const img = document.getElementById('geraiImg');
@@ -83,7 +91,21 @@
 
   const h1 = document.getElementById('title');
 
-  function refresh(){
+    function rememberStatus(order){
+      if(!order) return;
+      const key = statusTrackBase + order.id;
+      const prev = localStorage.getItem(key);
+      if(prev && prev !== order.status){
+        const title = order.status === 'selesai' ? 'Pesanan selesai' : 'Status pesanan berubah';
+        const body = order.status === 'selesai'
+          ? `Pesanan ${order.id} telah selesai. Silakan ambil.`
+          : `Pesanan ${order.id} kini ${order.status}.`;
+        notify(title, body);
+      }
+      localStorage.setItem(key, order.status);
+    }
+
+    function refresh(){
     const orders = JSON.parse(localStorage.getItem('kantek_orders')||'[]');
     let order = null;
     if(orderId) order = orders.find(o=>o.id === orderId);
@@ -105,10 +127,6 @@
       else { el.className = 'circle off'; el.textContent = i+1; }
     });
 
-    if(order.status === 'selesai'){
-      notify('Pesanan selesai','Pesanan ' + order.id + ' telah selesai. Silakan ambil.');
-    }
-
     try{
       const key = 'kantek_last_notif_' + order.buyer.id;
       const n = localStorage.getItem(key);
@@ -117,7 +135,9 @@
         notify('Notifikasi dari Gerai', parsed.message);
         localStorage.removeItem(key);
       }
-    }catch(e){}
+      }catch(e){}
+
+      rememberStatus(order);
   }
 
   refresh();

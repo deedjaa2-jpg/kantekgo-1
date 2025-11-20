@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Profil Pembeli - KantekGO</title>
+  <style>
+    :root{
+      color-scheme:light;
+    }
+    body{font-family:Helvetica, Arial, sans-serif;margin:0;background:#fbf6f0;color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    nav a, nav button{margin-left:12px;text-decoration:none;color:#333;padding:8px 10px;border-radius:8px;border:1px solid transparent;background:none;font-family:inherit;cursor:pointer}
+    nav a:hover,nav button:hover{background:#f5ede2}
+    nav .primary{border-color:#7fb36b;color:#2f5f2a}
+    .card{background:#fff;padding:18px;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.05);margin-top:18px}
+    .grid-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:.85rem}
+    .badge.wait{background:#fff5d8;color:#8f6000}
+    .badge.process{background:#e5f2ff;color:#0c4a6e}
+    .badge.done{background:#e6f5eb;color:#256029}
+    .muted{color:#777;font-size:.9rem;margin-top:4px}
+    .order{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f0}
+    .order:last-child{border-bottom:none}
+    .order-id{font-weight:600}
+    .order-meta{text-align:right}
+    .empty-state{color:#777;padding:12px 0}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:10px;border-bottom:1px solid #f0f0f0;text-align:left;font-size:.95rem}
+    th{color:#555;font-weight:600}
+    .notif-list{display:flex;flex-direction:column;gap:12px}
+    .notif-item{display:flex;justify-content:space-between;gap:12px;padding:10px;border-radius:10px;background:#f9f5ee;border:1px solid #f0e3ce}
+    .notif-item strong{display:block;margin-bottom:4px}
+    .summary{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+    .summary div{flex:1;min-width:220px;background:#f6fbf4;border-radius:10px;padding:12px}
+    .summary span{display:block;font-size:1.2rem;font-weight:700;margin-top:2px}
+    .ghost{border:1px solid #ddd;border-radius:8px;padding:8px 12px;text-decoration:none;color:#333;font-size:.9rem}
+    .ghost:hover{background:#f8f8f8}
+    .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .small{font-size:.85rem;color:#777}
+    button.logout{border:1px solid #f1b59b;background:rgba(242,153,74,.1);color:#a14b1c}
+    button.logout:hover{background:#fbe3d4}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:36px;height:36px;border-radius:50%;background:#7fb36b;display:inline-block"></span><strong>KantekGO! Profil Pembeli</strong></div>
+      <nav>
+        <a href="index.html">Beranda</a>
+        <a href="menu.html?gerai=1">Menu</a>
+        <a href="status.html" class="primary">Status</a>
+        <button id="logoutBtn" class="logout">Logout</button>
+      </nav>
+    </header>
+
+    <div id="guard" class="card">
+      <h3>Masuk sebagai pembeli terlebih dahulu</h3>
+      <p class="muted">Halaman ini menampilkan data pribadi pembeli, order yang sedang jalan, notifikasi status, dan riwayat transaksi.</p>
+      <button class="ghost" id="goLogin">Ke halaman login</button>
+    </div>
+
+    <div id="profileContent" hidden>
+      <div class="grid-two">
+        <section class="card">
+          <h3>Profil Pengguna</h3>
+          <p id="profileName" style="font-size:1.4rem;margin:8px 0 2px">-</p>
+          <p class="muted" id="profileEmail">-</p>
+          <p class="muted" id="profileInfo"></p>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>Notifikasi Status</h3>
+              <p class="small">Realtime setiap 3 detik</p>
+            </div>
+            <button class="ghost" id="clearNotif">Bersihkan</button>
+          </div>
+          <div id="notifList" class="empty-state">Belum ada notifikasi status.</div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h3>Pesanan Aktif</h3>
+            <p class="small">Pantau proses produksi & estimasi selesai</p>
+          </div>
+          <a href="status.html" class="ghost">Lihat Halaman Status</a>
+        </div>
+        <div id="activeList" class="empty-state">Tidak ada pesanan aktif.</div>
+      </section>
+
+      <section class="card">
+        <h3>Riwayat Pesanan</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Gerai</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Dibuat</th>
+            </tr>
+          </thead>
+          <tbody id="historyTable">
+            <tr><td colspan="5" class="empty-state">Belum ada data.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h3>Riwayat Transaksi</h3>
+        <div class="summary">
+          <div>
+            <p class="small">Total Pengeluaran</p>
+            <span id="totalSpent">Rp 0</span>
+          </div>
+          <div>
+            <p class="small">Transaksi Selesai</p>
+            <span id="transactionCount">0</span>
+          </div>
+          <div>
+            <p class="small">Pesanan Terakhir Selesai</p>
+            <span id="lastTransaction">-</span>
+          </div>
+        </div>
+        <div id="txList" class="empty-state" style="margin-top:12px">Belum ada transaksi selesai.</div>
+      </section>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const guard = document.getElementById('guard');
+  const content = document.getElementById('profileContent');
+  const goLogin = document.getElementById('goLogin');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const currentUser = JSON.parse(localStorage.getItem('kantek_current_user')||'null');
+
+  goLogin.addEventListener('click', ()=> location.href='login.html');
+  logoutBtn.addEventListener('click', ()=>{
+    localStorage.removeItem('kantek_current_user');
+    location.href = 'index.html';
+  });
+
+  if(!currentUser || currentUser.role !== 'buyer'){
+    guard.hidden = false;
+    return;
+  }
+
+  guard.hidden = true;
+  content.hidden = false;
+
+  document.getElementById('profileName').textContent = currentUser.name;
+  document.getElementById('profileEmail').textContent = currentUser.email;
+  document.getElementById('profileInfo').textContent = currentUser.shop ? ('Gerai favorit: ' + currentUser.shop) : 'Pembeli aktif KantekGO';
+
+  const statusKey = 'kantek_status_watch_' + currentUser.id;
+  const notifFeedKey = 'kantek_buyer_notif_feed_' + currentUser.id;
+  let lastStatusMap = JSON.parse(localStorage.getItem(statusKey)||'{}');
+  let notifFeed = JSON.parse(localStorage.getItem(notifFeedKey)||'[]');
+
+  const notifListEl = document.getElementById('notifList');
+  document.getElementById('clearNotif').addEventListener('click', ()=>{
+    notifFeed = [];
+    localStorage.setItem(notifFeedKey, JSON.stringify(notifFeed));
+    renderNotifications();
+  });
+
+  function notifyNative(title, body){
+    if(window.Notification && Notification.permission === 'granted'){
+      new Notification(title, {body});
+    } else if(window.Notification && Notification.permission !== 'denied'){
+      Notification.requestPermission().then(p=>{
+        if(p === 'granted') new Notification(title,{body});
+        else alert(title + '\\n' + body);
+      });
+    } else {
+      alert(title + '\\n' + body);
+    }
+  }
+
+  function formatDate(ts){
+    if(!ts) return '-';
+    const date = new Date(ts);
+    return date.toLocaleString('id-ID',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
+  }
+
+  function formatCurrency(n){
+    return 'Rp ' + (n||0).toLocaleString('id-ID');
+  }
+
+  function badgeClass(status){
+    if(status === 'selesai') return 'badge done';
+    if(status === 'sedang diproses') return 'badge process';
+    return 'badge wait';
+  }
+
+  function orderTotal(order){
+    if(typeof order.totalPrice === 'number') return order.totalPrice;
+    return (order.items||[]).reduce((s,it)=> s + (it.price * it.qty),0);
+  }
+
+  function loadOrders(){
+    const orders = JSON.parse(localStorage.getItem('kantek_orders')||'[]');
+    return orders
+      .filter(o => o.buyer && o.buyer.id === currentUser.id)
+      .sort((a,b)=> (b.createdAt||0) - (a.createdAt||0));
+  }
+
+  function renderNotifications(){
+    if(!notifFeed.length){
+      notifListEl.className = 'empty-state';
+      notifListEl.textContent = 'Belum ada notifikasi status.';
+      return;
+    }
+    notifListEl.className = 'notif-list';
+    notifListEl.innerHTML = notifFeed.map(n => `
+      <div class="notif-item">
+        <div>
+          <strong>${n.title}</strong>
+          <span class="muted">${n.message}</span>
+        </div>
+        <small class="muted">${formatDate(n.time)}</small>
+      </div>
+    `).join('');
+  }
+
+  function renderActive(orders){
+    const wrap = document.getElementById('activeList');
+    const active = orders.filter(o=>o.status !== 'selesai');
+    if(!active.length){
+      wrap.className = 'empty-state';
+      wrap.textContent = 'Tidak ada pesanan aktif.';
+      return;
+    }
+    wrap.className = '';
+    wrap.innerHTML = active.map(o => `
+      <div class="order">
+        <div>
+          <div class="order-id">${o.id} · Gerai ${o.gerai}</div>
+          <div class="muted">${(o.items||[]).map(it=>`${it.name} x${it.qty}`).join(', ')}</div>
+          <div class="muted">${formatDate(o.createdAt)} · ${o.type === 'takeaway' ? 'Take Away' : 'Dine In'}</div>
+        </div>
+        <div class="order-meta">
+          <span class="${badgeClass(o.status)}">${o.status}</span>
+          <div class="muted">ETA ${o.etaMinutes || '-'} menit</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderHistory(orders){
+    const body = document.getElementById('historyTable');
+    if(!orders.length){
+      body.innerHTML = '<tr><td colspan="5" class="empty-state">Belum ada riwayat pesanan.</td></tr>';
+      return;
+    }
+    body.innerHTML = orders.map(o => `
+      <tr>
+        <td>${o.id}</td>
+        <td>Gerai ${o.gerai}</td>
+        <td><span class="${badgeClass(o.status)}">${o.status}</span></td>
+        <td>${formatCurrency(orderTotal(o))}</td>
+        <td>${formatDate(o.createdAt)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderTransactions(orders){
+    const done = orders.filter(o=>o.status === 'selesai');
+    const total = done.reduce((s,o)=> s + orderTotal(o),0);
+    document.getElementById('totalSpent').textContent = formatCurrency(total);
+    document.getElementById('transactionCount').textContent = done.length;
+    document.getElementById('lastTransaction').textContent = done.length ? formatDate(done[0].createdAt) : '-';
+    const list = document.getElementById('txList');
+    if(!done.length){
+      list.className = 'empty-state';
+      list.textContent = 'Belum ada transaksi selesai.';
+      return;
+    }
+    list.className = '';
+    list.innerHTML = done.map(o => `
+      <div class="order" style="border-bottom:1px dashed #eee">
+        <div>
+          <div class="order-id">Pesanan ${o.id}</div>
+          <div class="muted">${o.payment?.method || 'Bayar di Gerai (Tunai)'}</div>
+          <div class="muted">${formatDate(o.createdAt)}</div>
+        </div>
+          <div class="order-meta">
+            <span>${formatCurrency(orderTotal(o))}</span>
+            <div class="muted">${(o.items||[]).length} item</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function detectStatusChanges(orders){
+    const nextMap = {};
+    const changes = [];
+    orders.forEach(o=>{
+      const prev = lastStatusMap[o.id];
+      nextMap[o.id] = o.status;
+      if(prev && prev !== o.status){
+        changes.push({
+          orderId:o.id,
+          from:prev,
+          to:o.status,
+          time:Date.now()
+        });
+      }
+    });
+    lastStatusMap = nextMap;
+    localStorage.setItem(statusKey, JSON.stringify(nextMap));
+    return changes;
+  }
+
+  function handleChanges(changes){
+    if(!changes.length) return;
+    changes.forEach(change=>{
+      const message = `Pesanan ${change.orderId} ${change.from} → ${change.to}`;
+      notifFeed.unshift({
+        title:'Status pesanan berubah',
+        message,
+        time:change.time
+      });
+      notifFeed = notifFeed.slice(0,8);
+      notifyNative('Status pesanan berubah', message);
+    });
+    localStorage.setItem(notifFeedKey, JSON.stringify(notifFeed));
+    renderNotifications();
+  }
+
+  function refresh(){
+    const orders = loadOrders();
+    renderActive(orders);
+    renderHistory(orders);
+    renderTransactions(orders);
+    const changes = detectStatusChanges(orders);
+    handleChanges(changes);
+  }
+
+  renderNotifications();
+  refresh();
+  setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>
